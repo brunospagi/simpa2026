@@ -1,0 +1,77 @@
+# Confere o site a cada pull request e a cada envio para a main. Não publica nada:
+# o GitHub Pages publica direto da branch main (Settings > Pages > Deploy from a branch)
+# e o Netlify publica pela pasta enviada ou pelo repositório.
+#
+# Checagens:
+#   - sintaxe de todos os scripts
+#   - toda página .html tem a política de segurança (CSP) e nenhum script embutido
+#   - todas as páginas usam a mesma CSP, e o _headers do Netlify também
+#   - nenhum link interno quebrado para css/, js/ e data/
+
+name: Verificar site
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Sintaxe dos scripts
+        run: |
+          for f in js/*.js data/*.js 20*/ano.js 20*/dados.js; do
+            [ -f "$f" ] && node --check "$f"
+          done
+
+      - name: CSP em todas as páginas e nenhum script embutido
+        run: |
+          falhou=0
+          for f in $(git ls-files '*.html'); do
+            grep -q 'http-equiv="Content-Security-Policy"' "$f" || { echo "::error file=$f::Página sem CSP"; falhou=1; }
+            if grep -q '<script>' "$f"; then echo "::error file=$f::Script embutido (a CSP proíbe)"; falhou=1; fi
+            if grep -qiE ' on[a-z]+="' "$f"; then echo "::error file=$f::Atributo de evento embutido (onclick etc.)"; falhou=1; fi
+          done
+          exit $falhou
+
+      - name: Mesma CSP nas páginas e no _headers
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, sys
+          paginas = subprocess.check_output(["git", "ls-files", "*.html"], text=True).split()
+          csps = {}
+          for p in paginas:
+              m = re.search(r'http-equiv="Content-Security-Policy" content="([^"]*)"', open(p, encoding="utf-8").read())
+              csps[p] = m.group(1) if m else None
+          base = csps.get("index.html")
+          erros = [p for p, c in csps.items() if c != base]
+          for p in erros:
+              print("::error file=%s::CSP diferente da index.html" % p)
+          h = open("_headers", encoding="utf-8").read()
+          m = re.search(r"Content-Security-Policy: (.*)", h)
+          if not m or m.group(1).replace("; frame-ancestors 'none'", "") != base:
+              print("::error file=_headers::CSP do _headers diferente da index.html")
+              erros.append("_headers")
+          sys.exit(1 if erros else 0)
+          PY
+
+      - name: Arquivos referenciados existem
+        run: |
+          falhou=0
+          for f in $(git ls-files '*.html'); do
+            dir=$(dirname "$f")
+            for ref in $(grep -oE '(src|href)="[^"#:]+\.(js|css|svg|png)' "$f" | sed -E 's/^(src|href)="//; s/\?.*//'); do
+              [ -f "$dir/$ref" ] || { echo "::error file=$f::Arquivo não encontrado: $ref"; falhou=1; }
+            done
+          done
+          exit $falhou
