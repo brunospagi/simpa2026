@@ -148,7 +148,7 @@
   }
 
   var SIGLAS = /^(MTM|UTFPR|AHP|UTAUT2|RAG|IA|TI|RUS|IES|MQL|CO2|VANETS|LEI|PPGA|STN|ESG|ODS|EAD|TCC|ERP|IOT|API|LLM|PR|SC|SP|RJ|BR)$/;
-  var MINUSC = { a:1,o:1,e:1,de:1,da:1,"do":1,das:1,dos:1,em:1,na:1,no:1,nas:1,nos:1,para:1,por:1,com:1,um:1,uma:1,"à":1,ao:1,as:1,os:1,sob:1,sobre:1,entre:1,face:1,del:1,la:1,el:1,y:1 };
+  var MINUSC = { a:1,o:1,e:1,de:1,da:1,"do":1,das:1,dos:1,em:1,na:1,no:1,nas:1,nos:1,para:1,por:1,com:1,um:1,uma:1,"à":1,"às":1,ao:1,aos:1,as:1,os:1,pela:1,pelo:1,pelas:1,pelos:1,ou:1,sob:1,sobre:1,entre:1,face:1,del:1,la:1,el:1,y:1 };
   // Converte títulos escritos todos em maiúsculas
   function titulo(s) {
     if (s !== s.toUpperCase() || !/[A-ZÀ-Ú]{4}/.test(s)) return s;
@@ -253,23 +253,52 @@
       sala: blocos[0].sala || null, faixa: ini != null ? { inicio: fmtHora(ini), fim: fmtHora(fim) } : null
     };
     var porTurno = global.sessao == null;
-    var nomeSessao = null, ordem = [];
+    /*
+      Sessões. Cada sessão é um "segmento" da aba. Um segmento começa:
+      - numa linha de ÁREA: sem horário, com o nome da área na coluna Autor de cada sala
+        (ex.: "Knowledge Management and Enterprise Intelligence" | "UPCC"). O nome
+        "Sessão N" pode vir na mesma linha ou algumas linhas depois;
+      - ou numa linha "Sessão N", quando não houve linha de área antes.
+    */
+    var ordem = [], nomes = {}, areas = {}, seg = null, segSemNome = false, contSeg = 0;
     var porBloco = blocos.map(function () { return {}; });
+    function novoSegmento(nome) {
+      seg = "seg" + (++contSeg); ordem.push(seg); nomes[seg] = nome || null; areas[seg] = [];
+      segSemNome = !nome;
+    }
     function grupoDe(hor) {
-      var g = porTurno ? ((hora(hor) != null && hora(hor) >= 12) ? "Tarde" : "Manhã") : (nomeSessao || "Sessão");
-      if (ordem.indexOf(g) < 0) { if (g === "Sessão") ordem.unshift(g); else ordem.push(g); }
-      return g;
+      if (porTurno) {
+        var g = (hora(hor) != null && hora(hor) >= 12) ? "Tarde" : "Manhã";
+        if (ordem.indexOf(g) < 0) ordem.push(g);
+        nomes[g] = g;
+        return g;
+      }
+      if (!seg) novoSegmento(null);
+      return seg;
     }
     dados.forEach(function (r, idx) {
       var ses = cellText(r, global.sessao);
-      if (/^sess/i.test(ses)) { nomeSessao = ses.replace(/^sess[aã]o\s*/i, "Sessão "); if (ordem.indexOf(nomeSessao) < 0) ordem.push(nomeSessao); }
       var hor = cellText(r, global.hora);
       var temHorario = /^\d{1,2}\s*h/i.test(hor);
+      var rotulo = /^sess/i.test(ses) ? ses.replace(/^sess[aã]o\s*/i, "Sessão ") : null;
+
+      // Linha de área: sem horário e com texto na coluna Autor de alguma sala, sem título
+      var areasLinha = blocos.map(function (b) { return !temHorario && !cellText(r, b.titulo) ? cellText(r, b.autor) : ""; });
+      if (!porTurno && areasLinha.some(Boolean)) {
+        novoSegmento(rotulo);
+        areasLinha.forEach(function (a, bi) { if (a) areas[seg][bi] = a; });
+        return;
+      }
+      if (rotulo && !porTurno) {
+        if (seg && segSemNome) { nomes[seg] = rotulo; segSemNome = false; }   // área veio antes do rótulo
+        else novoSegmento(rotulo);
+      }
+
       blocos.forEach(function (b, bi) {
         var autor = cellText(r, b.autor), tit = cellText(r, b.titulo);
         if (!autor && !tit) {
           // Horário reservado ainda sem trabalho: entra como "A definir"
-          if (temHorario && (nomeSessao || porTurno)) {
+          if (temHorario && (seg || porTurno)) {
             var gv = grupoDe(hor);
             (porBloco[bi][gv] = porBloco[bi][gv] || []).push({ horario: horario(hor), vago: true });
           }
@@ -282,7 +311,7 @@
         if (!tit) { avisos.push("Aba “" + aba.nome + "”, linha " + (h + idx + 2) + ": autor sem título do trabalho."); return; }
         var t = {
           horario: horario(hor),
-          autor: clean(autor.replace(/\(remot[oa]\)/i, "")) || "Autor não informado",
+          autor: clean(autor.replace(/\(remot[oa]\)/i, "")),      // vazio = autor ainda não informado
           remoto: /\(remot[oa]\)/i.test(autor),
           titulo: titulo(tit),
           artigo: b.artigo != null ? cellUrl(r, b.artigo) : cellUrl(r, b.titulo),
@@ -294,13 +323,20 @@
         (porBloco[bi][g] = porBloco[bi][g] || []).push(t);
       });
     });
+    // Sessões sem rótulo recebem o número pela ordem
+    var n = 0;
+    ordem.forEach(function (g) { n++; if (!nomes[g]) nomes[g] = porTurno ? g : "Sessão " + n; });
     if (porTurno) ordem = ["Manhã", "Tarde"].filter(function (g) { return ordem.indexOf(g) >= 0; });
     // Mais de uma sala: cada sessão aparece com uma coluna por sala
     var variasSalas = blocos.length > 1;
     ordem.forEach(function (g) {
       porBloco.forEach(function (pb, bi) {
         if (!pb[g]) return;
-        ed.sessoes.push({ nome: g, bloco: bi, salaNome: blocos[bi].sala || null, sala: variasSalas ? (blocos[bi].sala || "Sala " + (bi + 1)) : null, trabalhos: pb[g] });
+        ed.sessoes.push({
+          nome: nomes[g], bloco: bi, area: (areas[g] && areas[g][bi]) || null,
+          salaNome: blocos[bi].sala || null, sala: variasSalas ? (blocos[bi].sala || "Sala " + (bi + 1)) : null,
+          trabalhos: pb[g]
+        });
       });
     });
     return ed;
