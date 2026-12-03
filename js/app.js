@@ -79,10 +79,13 @@
     var titleSpan = el("span", { "class": "title" });
     if (opts.year) titleSpan.appendChild(el("span", { "class": "year", text: opts.year }));
     titleSpan.appendChild(highlight(t.titulo, opts.q));
-    var author = el("span", { "class": "author" });
-    author.appendChild(highlight(t.autor, opts.q));
-    if (t.remoto) author.appendChild(el("span", { "class": "tag", text: "remoto" }));
-    titleSpan.appendChild(author);
+    // Autor ainda não informado na planilha: não mostra a linha
+    if (t.autor || t.remoto) {
+      var author = el("span", { "class": "author" });
+      if (t.autor) author.appendChild(highlight(t.autor, opts.q));
+      if (t.remoto) author.appendChild(el("span", { "class": "tag", text: "remoto" }));
+      titleSpan.appendChild(author);
+    }
     return el("li", null, [
       el("span", { "class": "time", text: t.horario || "" }),
       titleSpan,
@@ -121,10 +124,15 @@
       if (g.salas.length > 1 || g.salas[0].sala) {
         var grid = el("div", { "class": "rooms" });
         g.salas.forEach(function (s) {
-          grid.appendChild(el("div", { "class": "room" }, [el("h4", { text: s.sala || "" }), listaTrabalhos(s.trabalhos)]));
+          grid.appendChild(el("div", { "class": "room" }, [
+            el("h4", { text: s.sala || "" }),
+            s.area ? el("p", { "class": "area", text: s.area }) : null,
+            listaTrabalhos(s.trabalhos)
+          ]));
         });
         bloco.appendChild(grid);
       } else {
+        if (g.salas[0].area) bloco.appendChild(el("p", { "class": "area", text: g.salas[0].area }));
         bloco.appendChild(listaTrabalhos(g.salas[0].trabalhos));
       }
       container.appendChild(bloco);
