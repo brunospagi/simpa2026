@@ -34,7 +34,12 @@ window.SIMPA_2026 = {
   endereco: "Av. Sete de Setembro, 3165, Rebouças, Curitiba, PR, 80230-901",
   sala: null,                 // ex.: "Sala CA303, sede Centro" (deixe null enquanto não confirmar)
   horarioFim: "18h00",        // término previsto, usado no convite da agenda
-  linkRemoto: null,           // link do Google Meet para quem assiste a distância
+  linkRemoto: null,           // link único do Google Meet (quando há só uma transmissão)
+  // Um link de transmissão por sala. Tem prioridade sobre linkRemoto.
+  linksRemotos: [
+    { sala: "Sala CA301", url: "https://meet.google.com/fbw-aydf-nqk" },
+    { sala: "Sala CA303", url: "https://meet.google.com/mfr-ncjj-dzu" }
+  ],
   formato: "Presencial, com participação remota para quem não está em Curitiba",
   // Preencha quando os professores definirem o prazo, ex.: "2026-11-30"
   prazoSubmissao: null,
