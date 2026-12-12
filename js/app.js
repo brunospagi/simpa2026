@@ -125,7 +125,7 @@
         var grid = el("div", { "class": "rooms" });
         g.salas.forEach(function (s) {
           grid.appendChild(el("div", { "class": "room" }, [
-            el("h4", { text: s.sala || "" }),
+            el("h4", null, [s.sala || "", linkDaSala(ed, s.sala) ? el("a", { "class": "room-live", href: linkDaSala(ed, s.sala), target: "_blank", rel: "noopener", text: "assistir on-line" }) : null]),
             s.area ? el("p", { "class": "area", text: s.area }) : null,
             listaTrabalhos(s.trabalhos)
           ]));
@@ -270,6 +270,24 @@
     }
   }
 
+  // Links de transmissão: um por sala (linksRemotos) ou um só (linkRemoto). Só http(s).
+  function linkSeguro(u) {
+    try { var p = new URL(String(u || "").trim()); return p.protocol === "https:" || p.protocol === "http:" ? p.href : null; }
+    catch (e) { return null; }
+  }
+  function linksRemotos(a) {
+    var lista = ((a && a.linksRemotos) || []).map(function (x) { return { sala: x.sala || null, url: linkSeguro(x.url) }; })
+      .filter(function (x) { return x.url; });
+    if (!lista.length && a && linkSeguro(a.linkRemoto)) lista = [{ sala: null, url: linkSeguro(a.linkRemoto) }];
+    return lista;
+  }
+  function linkDaSala(a, sala) {
+    var chave = norm(sala).trim().replace(/^sala\s*/, "");
+    if (!chave) return null;
+    var x = linksRemotos(a).filter(function (l) { return l.sala && norm(l.sala).replace(/^sala\s*/, "") === chave; })[0];
+    return x ? x.url : null;
+  }
+
   function renderLocal(a) {
     // Sem data (ex.: página de um ano sem aba de configuração): esconde agenda e convite
     // Edição passada sem data (2023–2025): esconde também a seção "Como chegar" e o link dela no menu
@@ -284,13 +302,18 @@
     var enderecoCompleto = a.endereco && a.local && norm(a.endereco).indexOf(norm(a.local)) === 0 ? a.endereco : [a.local, a.endereco].filter(Boolean).join(", ");
     // sala "a confirmar" não entra no convite da agenda
     var lugar = [a.sala && !/confirmar/i.test(a.sala) ? a.sala : null, enderecoCompleto].filter(Boolean).join(", ");
+    var remotos = linksRemotos(a);
     var detalhes = "Seminário final da disciplina Escrita Acadêmica Eficiente e Eficaz (PPGA-UTFPR). Programação: " + location.origin + location.pathname + "#programacao" +
-      (a.linkRemoto ? "\nTransmissão: " + a.linkRemoto : "");
+      remotos.map(function (x) { return "\nTransmissão" + (x.sala ? " (" + x.sala + ")" : "") + ": " + x.url; }).join("");
     setText("lc-endereco", enderecoCompleto);
     $("lc-sala").textContent = a.sala || "A confirmar. A sala é divulgada aqui antes do evento.";
     $("lc-quando").textContent = a.quando || ((a.dataExtenso || a.data) + ", das " + inicioTexto(a) + " às " + (a.horarioFim || "18h00"));
     var r = $("lc-remoto"); r.textContent = "";
-    if (a.linkRemoto) r.appendChild(el("a", { href: a.linkRemoto, target: "_blank", rel: "noopener", text: "Entrar na transmissão" }));
+    if (remotos.length === 1 && !remotos[0].sala) r.appendChild(el("a", { href: remotos[0].url, target: "_blank", rel: "noopener", text: "Entrar na transmissão" }));
+    else if (remotos.length) remotos.forEach(function (x, i) {
+      if (i) r.appendChild(el("br"));
+      r.appendChild(el("a", { href: x.url, target: "_blank", rel: "noopener", text: "Entrar na transmissão" + (x.sala ? " da " + x.sala : "") }));
+    });
     else r.textContent = a.textoRemoto || "O link da transmissão é publicado aqui no dia do evento.";
 
     var q = encodeURIComponent(enderecoCompleto);
@@ -320,7 +343,7 @@
       "SUMMARY:" + icsEscape(a.nome),
       "DESCRIPTION:" + icsEscape(icsAtual.detalhes),
       "LOCATION:" + icsEscape(icsAtual.lugar),
-      a.linkRemoto ? "URL:" + a.linkRemoto : null,
+      linksRemotos(a).length === 1 ? "URL:" + linksRemotos(a)[0].url : null,
       "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(a.nome + " é amanhã"), "END:VALARM",
       "END:VEVENT", "END:VCALENDAR"
     ].filter(Boolean).join("\r\n");
