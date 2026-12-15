@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Mesma política de segurança das outras páginas (o CI confere). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/ 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; font-src 'self' data: https://fonts.gstatic.com https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; connect-src 'self' data: blob: https://docs.google.com https://*.googleusercontent.com https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; frame-src https://www.google.com https://maps.google.com https://vlibras.gov.br https://*.vlibras.gov.br; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Certificados · SIMPA</title>
+  <meta name="description" content="Emita o certificado de apresentação de artigo no SIMPA, o Simpósio de Administração do PPGA-UTFPR, e confira a autenticidade de um certificado pelo código ou QR code.">
+  <meta name="theme-color" content="#17202C">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css?v=2026.12.15a">
+  <link rel="stylesheet" href="../css/a11y.css?v=2026.12.15a">
+  <link rel="stylesheet" href="../css/certificado.css?v=2026.12.15a">
+  <script src="../js/preferencias.js?v=2026.12.15a"></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topbar" id="topo-menu">
+    <a class="brand" href="../">SIMPA <span>Certificados</span></a>
+    <nav aria-label="Seções">
+      <a href="../#programacao">Programação</a>
+      <a href="../#anais">Edições anteriores</a>
+      <a href="./" aria-current="page">Certificados</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <!-- Busca: quem apresentou encontra o próprio trabalho e emite o certificado -->
+    <section class="block" id="emitir" aria-labelledby="emitir-title">
+      <div class="margin-note"><p>Emissão e validação</p></div>
+      <div class="body">
+        <h2 id="emitir-title">Certificado de apresentação</h2>
+        <p>Digite seu nome (ou parte do título do artigo) para encontrar o trabalho que você apresentou no SIMPA. O certificado sai com um código e um QR code que qualquer pessoa pode usar para confirmar que ele é autêntico.</p>
+        <div class="search cert-search" role="search">
+          <label class="sr-only" for="cert-busca">Nome do autor ou título do artigo</label>
+          <input type="search" id="cert-busca" placeholder="Seu nome ou o título do artigo" autocomplete="name" minlength="3">
+        </div>
+        <p class="sr-only" id="cert-status" aria-live="polite"></p>
+        <div id="cert-resultados" class="cert-resultados"></div>
+
+        <h3>Validar um certificado</h3>
+        <p>Leia o QR code do certificado com a câmera do celular ou digite o código impresso nele.</p>
+        <form class="search cert-search" id="form-validar" role="search" novalidate>
+          <label class="sr-only" for="cert-codigo">Código do certificado</label>
+          <input type="text" id="cert-codigo" placeholder="Ex.: 2026-AB12-CD34" autocomplete="off" spellcheck="false">
+          <button type="submit" class="btn">Validar</button>
+        </form>
+        <p class="fonte-dados" id="cert-fonte" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Resultado da validação e o certificado -->
+    <section class="cert-area" id="cert-area" aria-labelledby="cert-veredito" hidden>
+      <div class="cert-veredito" id="cert-veredito-box" role="status">
+        <p id="cert-veredito"></p>
+      </div>
+      <div class="cert-acoes" id="cert-acoes" hidden>
+        <button type="button" class="btn primary" id="btn-imprimir">Baixar em PDF ou imprimir</button>
+        <button type="button" class="btn" id="btn-copiar">Copiar link de validação</button>
+        <a class="btn" href="./" id="btn-voltar">Emitir outro</a>
+      </div>
+      <p class="hint-small cert-dica" id="cert-dica" hidden>Para salvar em PDF, escolha “Salvar como PDF” como impressora, com orientação paisagem e sem cabeçalhos e rodapés.</p>
+      <div class="cert-moldura" id="cert-moldura"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>© 2026 SIMPA, PPGA-UTFPR</p>
+      <p><a href="../">Voltar ao site do SIMPA</a></p>
+    </div>
+  </footer>
+
+  <script src="../data/config.js?v=2026.12.15a"></script>
+  <script src="../data/historico.js?v=2026.12.15a"></script>
+  <script src="../data/simpa-2026.js?v=2026.12.15a"></script>
+  <script src="../js/planilha.js?v=2026.12.15a"></script>
+  <script src="../js/vendor/qrcode.js?v=2.0.4"></script>
+  <script src="../js/certificado.js?v=2026.12.15a"></script>
+</body>
+</html>
