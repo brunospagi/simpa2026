@@ -75,10 +75,13 @@
   function hojeISO() {
     return new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   }
+  // Data do evento como está na planilha: a da aba do ano (cabeçalho) ou a da
+  // Configuracao_<ano>. Sem nenhuma, o certificado diz só o ano.
   function dataDaEdicao(ed, atual) {
+    if (ed.data) return ed.data;
     if (atual && ed.ano === atual.ano && atual.data) return atual.data;
     if (PADRAO.ano === ed.ano && PADRAO.data) return PADRAO.data;
-    return ed.data || null;
+    return null;
   }
   // Só emite depois que a edição aconteceu
   function jaAconteceu(ed, data) {

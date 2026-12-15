@@ -220,7 +220,7 @@
     if (global.sessao == null) global.sessao = detect(/^sess/i, ocupadas.concat([global.hora]));
 
     // Cabeçalho da aba: local, playlist e sala de cada bloco
-    var local = null, playlist = null, salas = [];
+    var local = null, playlist = null, salas = [], data = null;
     L.slice(0, h).forEach(function (r) {
       r.forEach(function (c, k) {
         if (!c) return;
@@ -228,6 +228,9 @@
         String(c.v || "").split(/\n/).map(clean).forEach(function (line) {
           if (!line) return;
           if (/^sala\b/i.test(line)) { salas.push({ k: k, v: line }); return; }
+          // Data do evento no cabeçalho da aba (ex.: "Sábado, 12 de dezembro de 2026" ou 12/12/2026)
+          var dLinha = dataISO({ v: line, n: null });
+          if (dLinha || (c.n != null && c.n > 30000 && c.n < 80000 && (dLinha = dataISO(c)))) { data = data || dLinha; return; }
           if (!/^SIMPA\s*\d{4}$/i.test(line) && !/^simp[oó]sio de administra/i.test(line) && !/^https?:/.test(line)) local = local || line;
         });
       });
@@ -249,7 +252,7 @@
     });
 
     var ed = {
-      ano: ano, nome: "SIMPA " + ano, local: local, playlist: playlist, abertura: null, sessoes: [],
+      ano: ano, nome: "SIMPA " + ano, local: local, playlist: playlist, data: data, abertura: null, sessoes: [],
       sala: blocos[0].sala || null, faixa: ini != null ? { inicio: fmtHora(ini), fim: fmtHora(fim) } : null
     };
     var porTurno = global.sessao == null;
@@ -495,6 +498,15 @@
       else if (ano < atual.ano) { if (n) historico.push(ed); abasLidas.push({ nome: a.nome, tipo: "Histórico", trabalhos: n, sessoes: ed.sessoes.length }); }
       else abasLidas.push({ nome: a.nome, tipo: "Edição futura (não exibida)", trabalhos: n });
     });
+
+    // Data de cada edição anterior: a da aba do ano ou, se não houver, a da Configuracao_<ano>
+    historico.forEach(function (ed) {
+      if (ed.data) return;
+      var c = abas.filter(function (a) { return ehConfig(a) && anoDaAba(a) === ed.ano; })[0];
+      var d = c ? lerConfig(c).data : null;
+      if (d) ed.data = d;
+    });
+    if (edAtual && edAtual.data && !ev.data) { atual.data = edAtual.data; atual.dataExtenso = extenso(edAtual.data); }
 
     atual.temAbaDoAno = !!edAtual;
     if (!edAtual) avisos.push("Não há aba “" + atual.ano + "”. A programação aparece como “ainda não publicada” até a aba ser criada.");
