@@ -1,0 +1,78 @@
+/* =========================================================
+   Certificados: busca, validação e o certificado (A4 paisagem)
+   ========================================================= */
+.cert-search { justify-content: flex-start; margin: var(--s4) 0; }
+.cert-search input { max-width: 460px; }
+.cert-lista { list-style: none; padding: 0; margin: 0 0 var(--s6); border-top: 1px solid var(--rule); }
+.cert-lista li { display: flex; gap: var(--s4); align-items: center; justify-content: space-between; padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
+.cert-item { display: flex; flex-direction: column; gap: 2px; }
+.cert-item .year { font-family: var(--sans); font-size: var(--fs-xs); color: var(--pencil); font-weight: 600; }
+.cert-item strong { font-weight: 500; line-height: 1.35; }
+.cert-autor { font-family: var(--sans); font-size: var(--fs-sm); color: var(--slate); }
+.cert-lista .btn { flex: none; }
+.cert-vazio { font-family: var(--sans); font-size: var(--fs-md); color: var(--slate); }
+@media (max-width: 560px) { .cert-lista li { flex-direction: column; align-items: flex-start; } }
+
+.cert-area { max-width: 1200px; margin: 0 auto; padding: var(--s7) var(--gutter); }
+.cert-area[hidden] { display: none; }
+.cert-veredito { font-family: var(--sans); font-size: var(--fs-md); padding: var(--s3) var(--s4); border-left: 4px solid var(--control); background: var(--sheet); margin-bottom: var(--s4); }
+.cert-veredito p { margin: 0; }
+.cert-veredito.ok { border-color: var(--ok); }
+.cert-veredito.ok p::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+.cert-veredito.erro { border-color: var(--danger); background: var(--danger-soft); }
+.cert-acoes { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.cert-acoes[hidden], .cert-dica[hidden] { display: none; }
+.cert-moldura { margin-top: var(--s5); overflow-x: auto; }
+
+/* ---------- O certificado: 297 × 210 mm, sempre claro ---------- */
+.certificado {
+  --c-ink: #17202C; --c-pencil: #2347B5; --c-marker: #F3D34A; --c-slate: #5A6576;
+  position: relative; width: 297mm; height: 210mm; margin: 0 auto;
+  background: #FFFFFF; color: var(--c-ink); overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.08);
+  font-family: "Public Sans", system-ui, sans-serif;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+/* Faixa lateral nas cores do SIMPA (no lugar das formas do modelo do ISLA) */
+.cert-faixa { position: absolute; inset: 0 auto 0 0; width: 62mm; }
+.cert-faixa span { position: absolute; display: block; border-radius: 50%; }
+.cert-faixa span:nth-child(1) { width: 150mm; height: 260mm; left: -100mm; top: -30mm; background: var(--c-ink); }
+.cert-faixa span:nth-child(2) { width: 58mm; height: 120mm; left: 22mm; top: -14mm; background: var(--c-pencil); border-radius: 0 0 60mm 60mm / 0 0 80mm 80mm; }
+.cert-faixa span:nth-child(3) { width: 90mm; height: 90mm; left: -40mm; top: 150mm; background: var(--c-marker); }
+
+.cert-conteudo { position: absolute; left: 72mm; right: 18mm; top: 20mm; bottom: 28mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.cert-titulo {
+  font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 46pt; line-height: 1;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--c-ink); margin: 0 0 10mm;
+}
+.cert-titulo::after { content: ""; display: block; width: 28mm; height: 3px; background: var(--c-marker); margin: 5mm auto 0; }
+.cert-texto { font-family: "Newsreader", Georgia, serif; font-size: 14.5pt; line-height: 1.55; margin: 0 0 4mm; max-width: 190mm; }
+.cert-texto strong { font-weight: 600; }
+.cert-assinaturas { display: flex; gap: 22mm; justify-content: center; margin-top: auto; }
+.cert-assinatura { display: flex; flex-direction: column; align-items: center; min-width: 62mm; font-size: 9.5pt; color: var(--c-slate); }
+.cert-assinatura strong { color: var(--c-ink); font-weight: 600; font-size: 10.5pt; }
+.cert-linha { display: block; width: 100%; height: 14mm; border-bottom: 1px solid var(--c-ink); margin-bottom: 2mm; }
+.cert-coord { margin: 3mm 0 0; font-weight: 600; font-size: 10.5pt; }
+
+.cert-logo { position: absolute; left: 8mm; bottom: 10mm; display: flex; align-items: center; gap: 3mm; background: #FFFFFF; padding: 3mm 4mm 3mm 3mm; border-radius: 3mm; }
+.cert-logo svg { width: 18mm; height: 18mm; flex: none; }
+.cert-logo div { display: flex; flex-direction: column; line-height: 1.15; }
+.cert-logo-nome { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 15pt; }
+.cert-logo-sub { font-size: 7pt; color: var(--c-slate); max-width: 38mm; }
+
+.cert-validacao { position: absolute; right: 12mm; bottom: 9mm; display: flex; align-items: center; gap: 3mm; text-align: left; }
+.cert-qr { width: 20mm; height: 20mm; }
+.cert-qr svg { width: 100%; height: 100%; display: block; }
+.cert-validacao div { display: flex; flex-direction: column; line-height: 1.25; }
+.cert-cod-rotulo { font-size: 7pt; color: var(--c-slate); text-transform: uppercase; letter-spacing: .06em; }
+.cert-cod { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10pt; letter-spacing: .04em; }
+.cert-url { font-size: 7pt; color: var(--c-slate); }
+
+/* ---------- Impressão / PDF: só o certificado, uma página ---------- */
+@page { size: A4 landscape; margin: 0; }
+@media print {
+  html, body { background: #FFFFFF !important; }
+  body > *:not(main), main > *:not(#cert-area), #cert-area > *:not(.cert-moldura) { display: none !important; }
+  .cert-area, .cert-moldura { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+  .certificado { box-shadow: none; margin: 0; page-break-inside: avoid; }
+}
